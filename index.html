@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Воронка ТГ-бота · RMC.Studio</title>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#ffffff; --ink:#1c1c1e; --muted:#8a8a8e; --line:#e8e6e1;
+    --accent:#c94f6d; --accent-soft:#fbeef1; --teal:#0f6e56; --teal-soft:#e1f5ee;
+    --purple:#534ab7; --purple-soft:#eeedfe; --gray:#5f5e5a; --gray-soft:#f1efe8;
+    --amber:#854f0b; --amber-soft:#faeeda;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 120px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
+  .howto{background:var(--amber-soft);border:1px solid #e8d9b8;border-radius:12px;padding:14px 16px;font-size:14px;margin-bottom:28px}
+  .howto b{color:var(--amber)}
+  nav{position:sticky;top:0;background:rgba(250,249,247,.95);backdrop-filter:blur(6px);padding:10px 0;margin:0 -20px 24px;z-index:10;border-bottom:1px solid var(--line)}
+  nav .nav-in{max-width:760px;margin:0 auto;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  nav .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+  .chip{font:600 13px/1 -apple-system,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  section{margin-bottom:44px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .sec-head h2{font-size:20px;margin:0}
+  .sec-note{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0;margin-bottom:18px;overflow:hidden}
+  .card-top{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tag{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:12px;letter-spacing:.02em}
+  .t-id{background:var(--accent-soft);color:var(--accent)}
+  .t-time{background:var(--gray-soft);color:var(--gray)}
+  .v1 .t-id{background:var(--teal-soft);color:var(--teal)}
+  .v2 .t-id{background:var(--purple-soft);color:var(--purple)}
+  .v3n .t-id{background:var(--gray-soft);color:var(--gray)}
+  .card-title{font-weight:600;font-size:14px;flex:1;min-width:140px}
+  .edited-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:none}
+  .card.is-edited .edited-dot{display:block}
+  .cover{padding:9px 16px;background:#fdf8f4;color:#9a6a4f;font-size:13px;border-bottom:1px solid var(--line)}
+  .cover b{font-weight:600}
+  .msg{padding:16px 18px;white-space:pre-wrap;outline:none;font-size:15px;min-height:40px}
+  .msg:focus{background:#fffdf5}
+  .btns{padding:9px 16px;background:#f4f7fb;color:#3a5a80;font-size:13px;border-top:1px solid var(--line)}
+  .btns b{font-weight:600}
+  .card-actions{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:#fbfaf8}
+  button{font:600 13px/1 -apple-system,BlinkMacSystemFont,sans-serif;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.copied{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+  .reset{color:var(--muted)}
+  .toolbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;justify-content:center;z-index:20}
+  .toolbar button{padding:10px 18px;font-size:14px}
+  .toolbar .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .toolbar .primary:hover{opacity:.9;color:#fff}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:16px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+  th{background:var(--gray-soft);font-weight:600}
+  td[contenteditable]:focus{background:#fffdf5;outline:none}
+  .route{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;margin-bottom:16px}
+  .route b{font-weight:700}
+  .route .arrow{color:var(--accent);font-weight:700}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Воронка ТГ-бота 🦋 лидмагнит «Тебя находят»</h1>
+<p class="sub">RMC.Studio · тексты для Salebot · твоя редакция · кодовое слово ГРИБОЧКИ</p>
+
+<div class="howto">
+<b>Как пользоваться:</b> кликни в текст — редактируй. Выдели текст и нажми <b>Cmd+B</b> — жирный. «Копировать» забирает текст с форматированием. Фильтры наверху показывают только то, что нужно для настройки конкретной цепочки в Salebot (В2-49к отличается от В2-39к одним сообщением про насмотренность). Таблицы внизу тоже редактируются. <b>После правок жми «Скачать .md»</b>.
+</div>
+
+<nav><div class="nav-in">
+<span class="lbl">Показать:</span>
+<button class="chip active" data-filter="all">Все</button>
+<button class="chip" data-filter="v139">В1-39к</button>
+<button class="chip" data-filter="v149">В1-49к</button>
+<button class="chip" data-filter="v239">В2-39к</button>
+<button class="chip" data-filter="v249">В2-49к</button>
+<button class="chip" data-filter="v3">В3</button>
+</div></nav>
+
+<!-- ================= ОБЩАЯ ЧАСТЬ ================= -->
+<section id="common" data-f="all v139 v149 v239 v249 v3">
+<div class="sec-head"><h2>Общая часть — все, кто пришел в бота</h2></div>
+<p class="sec-note">Вход: рилс → кодовое слово → бот.</p>
+
+<div class="card" data-id="m1" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">М1</span><span class="tag t-time">сразу после /start</span><span class="card-title">Приветствие + регалии</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> коллаж «Обо мне» — твое фото + скрины: чек $3000, Mushrooms WOTY’22, входящие заявки</div>
+<div class="msg" contenteditable="true">Привет! Меня зовут Ксюша Ковшарова — я в дизайне 16+ лет, фаундер веб-студии RMC.Studio и создатель проекта Стажировка 🦋
+
+<b>Я работаю с иностранцами более 5 лет:</b>
+💫 у меня были клиенты из США, Канады, Европы, Австралии, Новой Зеландии — мой средний чек $3000 за проект
+💫 мой сайт Mushrooms — победитель Readymag Website of the Year ’22
+💫 мои кейсы публиковались в подборке Readymag Examples и годами приводили клиентов — без бирж и рассылок
+💫 меня заметил сам Readymag — я трижды делала для него проекты
+💫 я выросла из фрилансера в студию: третий год отдаю свои заказы дизайнерам, которые прошли мой путь
+
+Я написала про то, как <b>веб-дизайнеру выйти на зарубежные заказы от $1000</b>:
+🪩 почему на нашем рынке платят мало
+🪩 где за ту же работу, что ты делаешь сейчас, платят в несколько раз больше
+🪩 как сделать, чтобы иностранные клиенты находили тебя сами и писали первыми
+🪩 как принимать оплату из-за рубежа, находясь в России
+🪩 как работать с иностранцами, если не говоришь по-английски
+
+Чтобы я отправила тебе нужную версию гайда и была полезнее дальше — ответь на 3 коротких вопроса 👇</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="q1" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">В-1/3</span><span class="tag t-time">кнопки-ответы</span><span class="card-title">Вопрос 1 — опыт</span><span class="edited-dot"></span></div>
+<div class="msg" contenteditable="true"><b>Вопрос 1/3</b>
+Насколько ты сейчас в веб-дизайне?</div>
+<div class="btns"><b>Кнопки:</b> Регулярно беру заказы, делаю сайты постоянно · Работаю, но очень нерегулярно · Делаю иногда — есть опыт · Пока учусь, реальных работ можно сказать нет</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="q2" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">В-2/3</span><span class="tag t-time">кнопки-ответы</span><span class="card-title">Вопрос 2 — боль (сегмент)</span><span class="edited-dot"></span></div>
+<div class="msg" contenteditable="true"><b>Вопрос 2/3</b>
+Что из этого сейчас ближе всего?</div>
+<div class="btns"><b>Кнопки:</b> Делаю сайты, но платят мало и достают правками · Переезжаю за границу — нужны клиенты в валюте · Устаю постоянно искать клиентов — хочу, чтобы сами писали</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="q3" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">В-3/3</span><span class="tag t-time">кнопки-ответы</span><span class="card-title">Вопрос 3 — дизайн (тариф)</span><span class="edited-dot"></span></div>
+<div class="msg" contenteditable="true"><b>Вопрос 3/3</b>
+А с дизайном как?</div>
+<div class="btns"><b>Кнопки:</b> Дизайню уверенно — хочу найти канал для привлечения платежеспособных клиентов · Хочу прокачать и сам дизайн тоже · Я в самом начале, толком еще не было опыта</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="m2" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">М2</span><span class="tag t-time">сразу после вопроса 3/3</span><span class="card-title">Выдача гайда</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> обложка самого гайда «Тебя находят»</div>
+<div class="msg" contenteditable="true">Держи гайд — читается за 7 минут 🤍
+
+Внутри я спрятала кодовое слово: отправь его мне сюда, и я пришлю разбор сайта, который годами приводил мне иностранных клиентов. Покажу, что можно повторить в своем кейсе 😉
+
+Если по ходу появятся вопросы — пиши прямо в этот чат, я лично на связи</div>
+<div class="btns"><b>Кнопки:</b> Читать гайд</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="m3" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">М3</span><span class="tag t-time">+3 часа</span><span class="card-title">Проверка вовлеченности</span><span class="edited-dot"></span></div>
+<div class="msg" contenteditable="true">Думаешь, что мало стараешься или недостаточно знаешь? Все дело в рынке, на котором ты пытаешься продвигаться
+
+Гайд про то, как <b>веб-дизайнеру выйти на зарубежные заказы от $1000 уже здесь</b>, переходи по кнопке 👇</div>
+<div class="btns"><b>Кнопки:</b> Открыть гайд</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= ГРИБОЧКИ ================= -->
+<section id="gribochki" data-f="all v139 v149 v239 v249 v3">
+<div class="sec-head"><h2>Кодовое слово «ГРИБОЧКИ»</h2></div>
+<p class="sec-note">Триггер срабатывает в любой момент. Кто написал слово — самый горячий лид. Не забудь поменять слово в тексте гайда.</p>
+
+<div class="card" data-id="pr1" data-f="all v139 v149 v239 v249 v3">
+<div class="card-top"><span class="tag t-id">ГРИБОЧКИ</span><span class="tag t-time">по триггеру</span><span class="card-title">Выдача разбора + мостик</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> «Грибочки» крупно + бейдж WOTY 2022 + пометки «за счет чего попал»</div>
+<div class="msg" contenteditable="true"><b>Лови разбор сайта 🍄</b>
+
+Это мой первый сайт на Readymag: он попал в Examples, взял Website of the Year '22 и несколько лет приводил мне клиентов из разных стран
+
+В разборе показываю принципы, за счет чего он попал в подборку — и какие приемы можно повторить в своем кейсе
+
+А на стажировке мы собираем такой кейс тебе: я лично даю фидбэк на трех этапах — тема проекта, дизайн, верстка — чтобы усилить проект и поднять шансы на привлечение клиентов</div>
+<div class="btns"><b>Кнопки:</b> Разбор «Грибочков» · Как проходит стажировка</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= ВЕТКА 1 ================= -->
+<section id="v1" class="v1" data-f="all v139 v149">
+<div class="sec-head"><h2>Ветка 1 · Международка</h2></div>
+<p class="sec-note">Вопрос 2 = «переезжаю — нужны клиенты в валюте». Горячий сегмент: знает «зачем», не знает «как». Не маринуем. Тариф-тег (39к/49к) влияет на акцент при общении, тексты касаний общие.</p>
+
+<div class="card" data-id="b11" data-f="all v139 v149">
+<div class="card-top"><span class="tag t-id">В1.1</span><span class="tag t-time">+4 часа</span><span class="card-title">Материал: маршрут по шагам</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> маршрут 1→2→3→4 стикерами + скрин подборки Examples</div>
+<div class="msg" contenteditable="true"><b>Как выйти на иностранных клиентов за 2 месяца — по шагам 🦋</b>
+
+Судя по твоим ответам — нужен рабочий канал для привлечения валютных клиентов. Покажу, как к этому можно прийти со мной:
+
+1️⃣ Первый созвон: смотрю твое портфолио, выбираем тему проекта, составляю твой персональный маршрут по приоритетным урокам, чтобы быстрее прийти к цели
+2️⃣ Ты делаешь дизайн — разбираем вместе и усиливаем
+3️⃣ Верстаешь на Readymag — правлю, отвечаю на вопросы, отправляем кейс на модерацию Examples, запускаем в работу доп. инструменты продвижения через рм
+4️⃣ Сдаешь проект за 2 месяца и проактивно проявляешь себя — зову на собеседование в студию: свои заказы я отдаю дизайнерам, которые прошли стажировку и выполнили условие
+
+Все уроки доступны сразу на платформе Salebot + персональная карта короткого маршрута
+
+Тарифы:
+<b>Readymag — 39 000 ₽ (€450)</b>
+<b>Readymag + веб-дизайн — 49 000 ₽ (€560)</b>
+
+На сайте можно оформить рассрочку на 12 мес. для граждан РФ
+Чтобы оплатить из-за рубежа, напиши мне здесь, я пришлю ссылку на PayPal или Revolut
+Если нет возможности оформить рассрочку, можем рассмотреть вариант оплаты частями
+
+{Один зарубежный проект окупает любой тариф с запасом}</div>
+<div class="btns"><b>Кнопки:</b> Смотреть стажировку и тарифы</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b1d" data-f="all v139 v149">
+<div class="card-top"><span class="tag t-id">В1.2</span><span class="tag t-time">+1 день</span><span class="card-title">Мини-диагностика: пришли работы</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> не нужна — живое личное сообщение без картинки работает лучше</div>
+<div class="msg" contenteditable="true">Если крутятся сомнения — «потяну ли я», «какой тариф мне подходит», «что у меня вообще с уровнем» — я могу посмотреть твои работы 👁👁
+
+Пришли прямо сюда 2–3 свои работы или ссылку на портфолио. Я посмотрю и позову на мини-диагностику: короткий созвон, где вместе посмотрим твои работы и соберем твой личный маршрут на международку
+
+Это бесплатно и ни к чему не обязывает 🩵 Просто закидывай работы в этот чат — я все увижу</div>
+<div class="btns"><b>Кнопки:</b> без кнопок — человек присылает работы прямо в чат (настроить в Salebot уведомление о входящих на этом шаге)</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b12" data-f="all v139 v149">
+<div class="card-top"><span class="tag t-id">В1.3</span><span class="tag t-time">+2 дня</span><span class="card-title">Материал: входящая заявка</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> скрин реальной входящей заявки (имена замазать)</div>
+<div class="msg" contenteditable="true"><b>Что делать, когда клиент написал первым? 💌</b>
+
+Вот так выглядит входящая через Readymag — без холодных рассылок и откликов
+
+Дальше — переписка+переводчик, мой английский не очень, но это не мешает закрывать проекты на $3000 без созвонов
+
+Как отвечать на письма, когда называть цену и как вести проект с иностранцем — на стажировке этому посвящены отдельные уроки. А свой первый студийный заказ ты делаешь под моим руководством</div>
+<div class="btns"><b>Кнопки:</b> Посмотреть тарифы · Задать вопрос</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b13" data-f="all v139 v149">
+<div class="card-top"><span class="tag t-id">В1.4</span><span class="tag t-time">+3 дня</span><span class="card-title">Кейс Венди («та же точка»)</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> кейс-коллаж Венди: фото + скрины чеков и переписки</div>
+<div class="msg" contenteditable="true"><b>Как выглядит результат, когда инструмент работает 🦋</b>
+
+<b>Венди была в той же точке:</b>
+✖️ делала сайты на локальный рынок
+✖️ упиралась в потолок по чеку
+✖️ поток клиентов скакал от месяца к месяцу
+
+<b>Что изменилось после программы:</b>
+⭐ третий год в моей студии: я отдаю ей свои заказы
+⭐ средний чек $1000–1500, заказчики возвращаются с повторным заказом
+⭐ плюс собственные клиенты через инструменты Readymag
+
+Как устроен путь от «той же точки» до студии — по шагам на сайте:</div>
+<div class="btns"><b>Кнопки:</b> Как проходит стажировка</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b14" data-f="all v139 v149">
+<div class="card-top"><span class="tag t-id">В1.5</span><span class="tag t-time">+5 дней</span><span class="card-title">Перелив в канал + личка</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> коллаж «кухня студии»: скрины из канала, заявки, процесс</div>
+<div class="msg" contenteditable="true"><b>Что вообще происходит с Readymag и зарубежным рынком</b>
+
+а также как приходят иностранные заявки, наши студийные кейсы, рост ребят — показываю всю кухню изнутри у себя в тг-канале 🪩 READYSIGN
+
+🖇 Если откликается — подпишись, там я разбираю все глубже
+
+А если хочешь понять, с чего начать именно тебе — пришли пару своих работ прямо сюда в чат, и скажу, как лучше двигаться</div>
+<div class="btns"><b>Кнопки:</b> Перейти в канал</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= ВЕТКА 2 ================= -->
+<section id="v2" class="v2" data-f="all v239 v249">
+<div class="sec-head"><h2>Ветка 2 · Низкий чек / устал искать / прокачать дизайн</h2></div>
+<p class="sec-note">Вопрос 2 = «платят мало» или «устаю искать». Кейс Венди — у всех (В2.2). Виктория — внутри В2.4, по теме «я не очень дизайнер». Касание В2.5 (насмотренность) — только для тега 49к.</p>
+
+<div class="card" data-id="b21" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.1</span><span class="tag t-time">+1 день</span><span class="card-title">Материал: почему чек стоит на месте</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> «$200 здесь / $1000 там» — два ценника на одной работе</div>
+<div class="msg" contenteditable="true"><b>Почему навыки растут, а чек — на месте? 💔</b>
+
+Можно бесконечно осваивать сетки, компоненты, анимацию, собрать десятое портфолио, но чек все равно упирается в ниже среднего, правочки и сделайте еще три варианта.
+
+💡 Дело уже не в навыках. На рынке РФ и СНГ клиент выбирает подешевле, боясь переплатить — это просто база, и прокачкой скилов ее не победить. Цифру на ценнике меняет не навык, а рынок, на котором ты продаешь
+
+Я разобрала это на своем примере в гайде — если еще не прочел, сейчас самое время
+
+И не пропусти кодовое слово внутри — за него пришлю разбор сайта, который приводил мне иностранных клиентов годами 😉</div>
+<div class="btns"><b>Кнопки:</b> Открыть гайд</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b22v" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.2</span><span class="tag t-time">+2 дня</span><span class="card-title">Кейс Венди (текст = В1.4)</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> кейс-коллаж Венди — та же, что В1.4, делается один раз</div>
+<div class="msg" contenteditable="true"><b>Как выглядит результат, когда инструмент работает 🦋</b>
+
+<b>Венди была в той же точке:</b>
+✖️ делала сайты на локальный рынок
+✖️ упиралась в потолок по чеку
+✖️ поток клиентов скакал от месяца к месяцу
+
+<b>Что изменилось после программы:</b>
+⭐ третий год в моей студии: я отдаю ей свои заказы
+⭐ средний чек $1000–1500, заказчики возвращаются с повторным заказом
+⭐ плюс собственные клиенты через инструменты Readymag
+
+Как устроен путь от «той же точки» до студии — по шагам на сайте:</div>
+<div class="btns"><b>Кнопки:</b> Как проходит стажировка</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b23" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.3</span><span class="tag t-time">+4 дня</span><span class="card-title">Материал: входящая + страх продаж</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> скрин входящей заявки (та же база, что В1.3)</div>
+<div class="msg" contenteditable="true"><b>Что делать, когда клиент написал первым? 💌</b>
+
+Вот так выглядит входящая через Readymag — без холодных рассылок и откликов
+
+Дальше — переписка+переводчик, мой английский не очень, но это не мешает закрывать проекты на $3000 без созвонов
+
+Как отвечать на письма, когда называть цену и как вести проект с иностранцем — на стажировке этому посвящены отдельные уроки. А свой первый студийный заказ ты делаешь под моим руководством</div>
+<div class="btns"><b>Кнопки:</b> Посмотреть тарифы · Задать вопрос</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b24s" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.4</span><span class="tag t-time">+5 дней</span><span class="card-title">«А вдруг не дотягиваю» + Виктория + мини-диагностика</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> «В Examples попадают не гении» — скрин подборки + мини-коллаж Виктории (до/после, чек)</div>
+<div class="msg" contenteditable="true"><b>«А вдруг я не дотягиваю по дизайну?» 🥺</b>
+
+Это самая популярная мысль у дизайнеров, потому что у творческих людей часто плавает самооценка: новички себя переоценивают, опытные — занижают. Бывает сложно оценить свой опыт со стороны
+
+💡 Но хочу отметить, что в Examples попадают не супер-гениальные сайты — а правильно собранные. Это ремесло с понятными принципами — и я знаю их изнутри: мои кейсы в подборке, Website of the Year 2022 и три проекта для самого Readymag
+
+Живой пример — Виктория из моей студии. Пришла с базой в веб-дизайне и сомнениями, хватит ли уровня для международки. Сейчас — третий год со мной: сама ведет проекты, средний чек $800–1000, улучшает существующие проекты клиентов, не ломая сделанное, — за это к ней возвращаются. Уровень подтянулся в процессе, а не «до старта»
+
+Пришли прямо сюда 2–3 свои работы или ссылку на портфолио. Я посмотрю и позову на мини-диагностику: короткий созвон, где вместе посмотрим твои работы и соберем твой личный маршрут на международку
+
+Это бесплатно и ни к чему не обязывает 🩵 Просто закидывай работы в этот чат — я все увижу</div>
+<div class="btns"><b>Кнопки:</b> Как устроена стажировка · (+ уведомление о входящих работах в чат)</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b25n" data-f="all v249">
+<div class="card-top"><span class="tag t-id">В2.5</span><span class="tag t-time">+6 дней · только тег 49к</span><span class="card-title">Материал: система насмотренности (49К)</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> «до/после» — один экран сайта в слабой и сильной версии с пометками</div>
+<div class="msg" contenteditable="true"><b>Как перестать гадать «красиво или нет» 🎨</b>
+
+Насмотренность — это не талант. Это навык, который тренируется:
+
+⭐ модуль «Структура» — как собрать сайт, который продает, а не просто радует глаз
+⭐ модуль «Дизайн и визуал» — как довести макет до уровня международных заказов
+⭐ мой фидбек на трех этапах — покажу, чего именно не хватает твоему проекту
+
+Все это — тариф <b>Readymag + веб-дизайн 49 000 ₽ (€560)</b>
+В нем и дизайн, и верстка, и мой фидбэк
+Есть рассрочка для РФ и оплата из-за границы
+
+Ты перестаешь гадать «нормально или нет» — и начинаешь видеть, из чего складывается сильная работа</div>
+<div class="btns"><b>Кнопки:</b> Смотреть программу</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b26" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.6</span><span class="tag t-time">+8 дней</span><span class="card-title">Оффер-пост</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> афиша «Стажировка RMC.Studio» с тарифами и бейджем «отбор в студию»</div>
+<div class="msg" contenteditable="true"><b>Стажировка в Rmc.Studio: два источника клиентов вместо одного 🦋</b>
+
+Это не еще одно обучение. Это отбор в мою студию:
+
+⭐ за 2 месяца ты собираешь один сильный кейс — я лично даю фидбэк на трех этапах: тема → дизайн → верстка
+⭐ кейс уходит на модерацию Examples, запускаем инструменты площадки для твоего продвижения
+⭐ лучших я забираю в студию и делюсь своими заказами — первый зарубежный проект ты делаешь под моим руководством
+
+Тарифы:
+<b>Readymag — 39 000 ₽ (€450)</b> — если дизайнишь уверенно и нужен только инструмент
+<b>Readymag + веб-дизайн — 49 000 ₽ (€560)</b> — если хочешь прокачать и сам дизайн
+Есть рассрочка и оплата частями
+
+{Один зарубежный проект от $1000 окупает стажировку с запасом}</div>
+<div class="btns"><b>Кнопки:</b> Выбрать тариф · Посоветоваться со мной</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b27" data-f="all v239 v249">
+<div class="card-top"><span class="tag t-id">В2.7</span><span class="tag t-time">+10 дней</span><span class="card-title">Перелив в канал + личка</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> коллаж «кухня студии» (общая с В1.5)</div>
+<div class="msg" contenteditable="true"><b>Может быть ощущение, что международка — «не про тебя»?</b>
+
+Мол, это для избранных с идеальным английским. А тебе и на своем рынке нормально
+
+Только «нормально» — это 20К за сайт, правочки до ночи и клиент, который торгуется за каждую копейку
+
+💡 Что такое международка на самом деле: тот же сайт, за тем же ноутбуком, из того же города, только цифра на ценнике $1000 вместо $200. Созваниваться на английском не нужно — я веду все сделки по имейлу. Прием валюты в России тоже можно и официально.
+
+Международка — это не «другая жизнь». Это та же твоя работа, только за нее платят в разы больше
+
+В своем тг-канале я показываю кухню Rmc.Studio: как приходят заявки с международки, наши кейсы и рост ребят
+
+🖇 Если откликается — подписывайся, там я разбираю глубже
+
+А если хочешь понять, готов ли ты на международку уже сейчас — пришли мне сюда пару своих работ или ссылку на портфолио, посмотрю и скажу как тебе лучше двигаться</div>
+<div class="btns"><b>Кнопки:</b> Перейти в канал</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= ВЕТКА 3 (новичок) ================= -->
+<section id="v3" class="v3n" data-f="all v3">
+<div class="sec-head"><h2>Ветка 3 · Новичок</h2></div>
+<p class="sec-note">Вопрос 1 «пока учусь» или Вопрос 3 «в самом начале». Не продаем — честный план + канал. Тег остается в базе.</p>
+
+<div class="card" data-id="b41" data-f="all v3">
+<div class="card-top"><span class="tag t-id">В3.1</span><span class="tag t-time">+1 час</span><span class="card-title">Честный ответ + план базы</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> «твой план на старт» — чек-лист от руки: Figma → основы → UX/UI → Readymag</div>
+<div class="msg" contenteditable="true">Судя по ответам, ты в самом начале пути — и я не буду говорить, что стажировка «подойдет всем». Она рассчитана на тех, у кого уже есть база: Figma, основы веб-дизайна и UX/UI, умение собрать макет и желательно опыт работы с клиентом
+
+Без базы тебе будет сложно воспринять тот контент, который я даю на программе, а значит результата не будет. Я не могу взять деньги, если не уверена, что мой продукт будет тебе полезен
+
+<b>Твой план сейчас:</b>
+
+1️⃣ Освой Figma и основы веб-дизайна — для старта хватит бесплатных материалов
+2️⃣ Сохрани гайд: с базой этот механизм заиграет для тебя по-другому
+3️⃣ Возвращайся на тариф с веб-дизайном — прокачаем твой уровень и добавим навык верстки в Readymag
+
+И секрет напоследок: зарабатывать на Readymag можно раньше, чем станешь сильным дизайнером — ты можешь брать проекты только на верстку. Внимательные верстальщики, которые умеют работать с анимацией, нужны всегда, в том числе моей студии
+
+Когда почувствуешь базу — напиши мне, посмотрю твои наработки</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="b42" data-f="all v3">
+<div class="card-top"><span class="tag t-id">В3.2</span><span class="tag t-time">+1 день</span><span class="card-title">Перелив в канал</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> коллаж «кухня студии» (общая)</div>
+<div class="msg" contenteditable="true"><b>Расти быстрее рядом с теми, кто уже в пути!</b>
+
+В своем тг-канале я показываю кухню Rmc.Studio: как приходят заявки с международки, наши кейсы и рост ребят
+
+🖇 Если откликается — подписывайся, буду рада видеть</div>
+<div class="btns"><b>Кнопки:</b> Перейти в канал</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= КАНАЛ ================= -->
+<section id="channel" data-f="all">
+<div class="sec-head"><h2>Канал: шаблоны постов</h2></div>
+<p class="sec-note">Канал — долгий прогрев. Бот конечен, канал бесконечен. Из канала — обратно в бот на новые наборы. (Виден только в фильтре «Все» — к настройке бота не относится.)</p>
+
+<div class="card" data-id="c1" data-f="all">
+<div class="card-top"><span class="tag t-id">К1</span><span class="tag t-time">при наборе потока</span><span class="card-title">Пост набора → в бот за гайдом</span><span class="edited-dot"></span></div>
+<div class="cover"><b>Обложка:</b> афиша набора: «Стажировка · набор открыт» + твое фото</div>
+<div class="msg" contenteditable="true">Открываю набор на стажировку 🦋
+
+Напомню, как это устроено: за 2 месяца собираем твой кейс международного уровня — с моими личными разборами на трех этапах. Лучших забираю в студию и делюсь своими заказами
+
+А если ты здесь недавно и еще не читал мой гайд про то, как веб-дизайнеру получать зарубежные заказы от $1000 — забирай его в боте. Там же можно задать мне вопросы</div>
+<div class="btns"><b>Кнопки:</b> Забрать гайд в боте · Смотреть тарифы</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+
+<div class="card" data-id="c2" data-f="all">
+<div class="card-top"><span class="tag t-id">К2</span><span class="tag t-time">регулярно</span><span class="card-title">Рубрики канала (памятка)</span><span class="edited-dot"></span></div>
+<div class="msg" contenteditable="true">Рубрики для долгого прогрева (чередовать, 2–4 поста в неделю):
+
+🍓 Кухня студии — процесс, заявки, переписки с клиентами (пруфы в моменте)
+
+🎨 Разбор сайта — что делает работу «уровня Examples» (насмотренность)
+
+⭐ Рост ребят — микро-апдейты про Венди, Викторию, стажеров
+
+💌 Вопрос-ответ — из лички и комментариев (закрытие возражений)
+
+🦋 Публичный эксперимент — как я вывожу студию на международку тем же методом
+
+📎 Раз в 2–3 недели — напоминание про гайд в боте (для новых подписчиков)</div>
+<div class="card-actions"><button class="copy">Копировать</button><button class="reset">Сбросить</button></div>
+</div>
+</section>
+
+<!-- ================= МАРШРУТИЗАЦИЯ И ТАЙМИНГИ ================= -->
+<section id="timing" data-f="all v139 v149 v239 v249 v3">
+<div class="sec-head"><h2>Маршрутизация и тайминги</h2></div>
+
+<div class="route">
+<b>Какая комбинация ответов ведет в какую ветку</b> (правила проверяются сверху вниз, первое совпадение решает):<br><br>
+1. Вопрос 1 = «Пока учусь…» <b>или</b> Вопрос 3 = «Я в самом начале…» <span class="arrow">→ Ветка 3 · Новичок</span> (что бы ни было в остальных ответах)<br>
+2. Иначе: Вопрос 2 = «Переезжаю за границу — нужны клиенты в валюте» <span class="arrow">→ Ветка 1 · Международка</span><br>
+3. Иначе: Вопрос 2 = «Платят мало и достают правками» или «Устаю искать клиентов» <span class="arrow">→ Ветка 2</span><br><br>
+<b>Тег тарифа</b> (из вопроса 3, вешается поверх ветки):<br>
+· «Дизайню уверенно» → тег <b>39к</b> → цепочки В1-39к / В2-39к (без касания про насмотренность)<br>
+· «Хочу прокачать и сам дизайн» → тег <b>49к</b> → цепочки В1-49к / В2-49к (в В2 добавляется касание В2.5 про насмотренность)<br><br>
+<b>Прочие теги для аналитики:</b> опыт (регулярно / нерегулярно / иногда / новичок) · боль (чек / международка / поиск)
+</div>
+
+<p class="sec-note">Матрица по вопросу 2 × вопросу 3 (при любом опыте, кроме «пока учусь»). Ячейки можно редактировать:</p>
+<table id="matrix">
+<tr><th>Вопрос 2 ↓ / Вопрос 3 →</th><th>Дизайню уверенно</th><th>Хочу прокачать дизайн</th><th>Я в самом начале</th></tr>
+<tr><td>Платят мало, правки</td><td contenteditable="true">В2-39к</td><td contenteditable="true">В2-49к</td><td contenteditable="true">Ветка 3</td></tr>
+<tr><td>Переезжаю, нужна валюта</td><td contenteditable="true">В1-39к</td><td contenteditable="true">В1-49к</td><td contenteditable="true">Ветка 3</td></tr>
+<tr><td>Устаю искать клиентов</td><td contenteditable="true">В2-39к</td><td contenteditable="true">В2-49к</td><td contenteditable="true">Ветка 3</td></tr>
+<tr><td>Вопрос 1 = «Пока учусь»</td><td contenteditable="true">Ветка 3</td><td contenteditable="true">Ветка 3</td><td contenteditable="true">Ветка 3</td></tr>
+</table>
+
+<p class="sec-note">Тайминги (ячейки можно редактировать):</p>
+<table id="timings">
+<tr><th>Касание</th><th>В1 международка</th><th>В2 чек/поиск/дизайн</th><th>В3 новичок</th></tr>
+<tr><td contenteditable="true">Гайд</td><td contenteditable="true">сразу</td><td contenteditable="true">сразу</td><td contenteditable="true">сразу</td></tr>
+<tr><td contenteditable="true">Проверка (М3)</td><td contenteditable="true">+3 часа</td><td contenteditable="true">+3 часа</td><td contenteditable="true">—</td></tr>
+<tr><td contenteditable="true">1</td><td contenteditable="true">+4 часа · маршрут</td><td contenteditable="true">+1 день · рынок</td><td contenteditable="true">+1 час · честный план</td></tr>
+<tr><td contenteditable="true">2</td><td contenteditable="true">+1 день · мини-диагностика</td><td contenteditable="true">+2 дня · Венди</td><td contenteditable="true">+1 день · канал</td></tr>
+<tr><td contenteditable="true">3</td><td contenteditable="true">+2 дня · входящая</td><td contenteditable="true">+4 дня · входящая</td><td contenteditable="true">—</td></tr>
+<tr><td contenteditable="true">4</td><td contenteditable="true">+3 дня · Венди</td><td contenteditable="true">+5 дней · самооценка + Виктория + диагностика</td><td contenteditable="true">—</td></tr>
+<tr><td contenteditable="true">5</td><td contenteditable="true">+5 дней · канал</td><td contenteditable="true">+6 дней · насмотренность (только 49к)</td><td contenteditable="true">—</td></tr>
+<tr><td contenteditable="true">6</td><td contenteditable="true">—</td><td contenteditable="true">+8 дней · оффер</td><td contenteditable="true">—</td></tr>
+<tr><td contenteditable="true">7</td><td contenteditable="true">—</td><td contenteditable="true">+10 дней · канал</td><td contenteditable="true">—</td></tr>
+</table>
+<p class="sec-note">Кодовое слово ГРИБОЧКИ работает в любой момент. Купившие исключаются из всех цепочек.</p>
+</section>
+
+</div>
+
+<div class="toolbar">
+  <button class="primary" id="dl">⬇ Скачать все как .md</button>
+  <button id="show-md">Показать .md текстом</button>
+  <button id="reset-all">Сбросить все правки</button>
+</div>
+
+<div id="md-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50">
+  <div style="position:absolute;inset:4% 6%;background:#fff;border-radius:14px;display:flex;flex-direction:column;padding:16px">
+    <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center">
+      <b style="flex:1">Вся воронка в .md — выдели и скопируй (Cmd+A → Cmd+C)</b>
+      <button id="md-copy">Скопировать все</button>
+      <button id="md-close">Закрыть</button>
+    </div>
+    <textarea id="md-text" style="flex:1;width:100%;border:1px solid #e8e6e1;border-radius:8px;padding:12px;font:13px/1.5 Menlo,monospace;resize:none"></textarea>
+  </div>
+</div>
+
+<script>
+const LS = 'rmc-voronka-v4-';
+document.querySelectorAll('.card').forEach(card=>{
+  const id = card.dataset.id, msg = card.querySelector('.msg');
+  if(!msg) return;
+  msg.dataset.orig = msg.innerHTML;
+  const saved = localStorage.getItem(LS+id);
+  if(saved!==null && saved!==msg.dataset.orig){ msg.innerHTML = saved; card.classList.add('is-edited'); }
+  msg.addEventListener('input',()=>{
+    localStorage.setItem(LS+id, msg.innerHTML);
+    card.classList.toggle('is-edited', msg.innerHTML!==msg.dataset.orig);
+  });
+  msg.addEventListener('keydown',e=>{
+    if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='b'){
+      e.preventDefault(); document.execCommand('bold');
+      localStorage.setItem(LS+id, msg.innerHTML);
+      card.classList.toggle('is-edited', msg.innerHTML!==msg.dataset.orig);
+    }
+  });
+  const copyBtn = card.querySelector('.copy');
+  if(copyBtn) copyBtn.addEventListener('click',()=>{
+    const sel = window.getSelection(); sel.removeAllRanges();
+    const range = document.createRange(); range.selectNodeContents(msg); sel.addRange(range);
+    let ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    sel.removeAllRanges();
+    if(!ok && navigator.clipboard) navigator.clipboard.writeText(msg.innerText);
+    copyBtn.textContent='Скопировано ✓'; copyBtn.classList.add('copied');
+    setTimeout(()=>{copyBtn.textContent='Копировать';copyBtn.classList.remove('copied');},1500);
+  });
+  const resetBtn = card.querySelector('.reset');
+  if(resetBtn) resetBtn.addEventListener('click',()=>{
+    if(!confirm('Вернуть исходный текст этого сообщения?')) return;
+    msg.innerHTML = msg.dataset.orig; localStorage.removeItem(LS+id); card.classList.remove('is-edited');
+  });
+});
+// фильтры по веткам
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    const f = chip.dataset.filter;
+    document.querySelectorAll('section, .card').forEach(el=>{
+      const flist = (el.dataset.f||'').split(/\s+/);
+      el.classList.toggle('hidden', f!=='all' && !flist.includes(f));
+    });
+  });
+});
+// редактируемые таблицы
+['matrix','timings'].forEach(tid=>{
+  const tbl = document.getElementById(tid); if(!tbl) return;
+  tbl.dataset.orig = tbl.innerHTML;
+  const saved = localStorage.getItem(LS+'tbl-'+tid);
+  if(saved!==null && saved!==tbl.dataset.orig) tbl.innerHTML = saved;
+  tbl.addEventListener('input',()=>localStorage.setItem(LS+'tbl-'+tid, tbl.innerHTML));
+});
+function nodeToMd(node){
+  let out='';
+  node.childNodes.forEach(n=>{
+    if(n.nodeType===3){ out+=n.textContent; }
+    else if(n.nodeName==='B'||n.nodeName==='STRONG'){ out+='**'+nodeToMd(n)+'**'; }
+    else if(n.nodeName==='BR'){ out+='\n'; }
+    else if(n.nodeName==='DIV'){ out+='\n'+nodeToMd(n); }
+    else{ out+=nodeToMd(n); }
+  });
+  return out;
+}
+function buildMd(){
+  let md = '# Воронка ТГ-бота — RMC.Studio (экспорт '+new Date().toLocaleDateString('ru-RU')+')\n\n';
+  document.querySelectorAll('section').forEach(sec=>{
+    const h = sec.querySelector('h2'); if(h) md += '## '+h.innerText+'\n\n';
+    const route = sec.querySelector('.route'); if(route) md += route.innerText+'\n\n';
+    sec.querySelectorAll('.card').forEach(card=>{
+      const title = card.querySelector('.card-title'), tags = [...card.querySelectorAll('.tag')].map(t=>t.innerText).join(' · ');
+      const cover = card.querySelector('.cover'), msg = card.querySelector('.msg'), btns = card.querySelector('.btns');
+      if(title) md += '### '+tags+' — '+title.innerText+'\n\n';
+      if(cover) md += '> '+cover.innerText+'\n\n';
+      if(msg) md += nodeToMd(msg).trim()+'\n\n';
+      if(btns) md += '_'+btns.innerText+'_\n\n';
+      md += '---\n\n';
+    });
+    sec.querySelectorAll('table').forEach(tbl=>{
+      tbl.querySelectorAll('tr').forEach((tr,i)=>{ const cells=[...tr.children].map(c=>c.innerText.replace(/\n/g,' '));
+        md += '| '+cells.join(' | ')+' |\n'; if(i===0) md += '|'+cells.map(()=>'---').join('|')+'|\n'; });
+      md+='\n';
+    });
+  });
+  return md;
+}
+document.getElementById('dl').addEventListener('click',()=>{
+  const md = buildMd();
+  const blob = new Blob([md],{type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'voronka-bota-rmc.md'; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById('show-md').addEventListener('click',()=>{
+  document.getElementById('md-text').value = buildMd();
+  document.getElementById('md-modal').style.display = 'block';
+});
+document.getElementById('md-close').addEventListener('click',()=>{
+  document.getElementById('md-modal').style.display = 'none';
+});
+document.getElementById('md-copy').addEventListener('click',e=>{
+  const ta = document.getElementById('md-text'); ta.focus(); ta.select();
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(err){}
+  if(!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value);
+  e.target.textContent='Скопировано ✓'; setTimeout(()=>e.target.textContent='Скопировать все',1500);
+});
+document.getElementById('reset-all').addEventListener('click',()=>{
+  if(!confirm('Сбросить ВСЕ правки во всех сообщениях и таблицах?')) return;
+  document.querySelectorAll('.card').forEach(card=>{ const msg=card.querySelector('.msg'); if(!msg) return;
+    msg.innerHTML = msg.dataset.orig; localStorage.removeItem(LS+card.dataset.id); card.classList.remove('is-edited'); });
+  ['matrix','timings'].forEach(tid=>{ const tbl=document.getElementById(tid); if(!tbl) return;
+    tbl.innerHTML = tbl.dataset.orig; localStorage.removeItem(LS+'tbl-'+tid); });
+});
+</script>
+</body>
+</html>
